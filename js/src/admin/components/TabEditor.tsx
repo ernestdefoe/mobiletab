@@ -1,11 +1,10 @@
+import m from 'mithril';
 import app from 'flarum/admin/app';
 import Component, { type ComponentAttrs } from 'flarum/common/Component';
 import Button from 'flarum/common/components/Button';
 import type Stream from 'flarum/common/utils/Stream';
 import type Mithril from 'mithril';
 import { TabConfig, defaultTabs, TAB_TYPES, tabName } from '../../common/tabs';
-
-declare const m: any;
 
 const t = (k: string) => app.translator.trans('ernestdefoe-mobile-tab.admin.' + k);
 

@@ -1,9 +1,8 @@
+import m from 'mithril';
 import app from 'flarum/forum/app';
 import { extend } from 'flarum/common/extend';
 import SessionDropdown from 'flarum/forum/components/SessionDropdown';
 import { TabConfig, defaultTabs, tabName } from '../common/tabs';
-
-declare const m: any;
 
 // Extension ID — must match nameToId('ernestdefoe/mobile-tab').
 const EXTENSION_ID = 'ernestdefoe-mobile-tab';
@@ -34,7 +33,7 @@ function labelNode(tab: TabConfig, fallback = '') {
   return text ? m('span.MobileTab-tab-label', text) : null;
 }
 function routeTab(href: string, routeName: string, tab: TabConfig, fallbackIcon: string) {
-  return m('a.MobileTab-tab', { href, oncreate: m.route.link, class: isRoute(routeName) ? 'active' : '' }, [
+  return m('a.MobileTab-tab', { href, class: isRoute(routeName) ? 'active' : '' }, [
     m('span.MobileTab-tab-icon', iconNode(tab, fallbackIcon)),
     labelNode(tab),
   ]);
@@ -53,7 +52,7 @@ function renderTab(tab: TabConfig) {
     case 'notifications': {
       if (!user) return null;
       const unread = user.unreadNotificationCount() || 0;
-      return m('a.MobileTab-tab', { href: app.route('notifications'), oncreate: m.route.link, class: isRoute('notifications') ? 'active' : '' }, [
+      return m('a.MobileTab-tab', { href: app.route('notifications'), class: isRoute('notifications') ? 'active' : '' }, [
         m('span.MobileTab-tab-icon', [iconNode(tab, 'fas fa-bell'), unread > 0 ? m('span.MobileTab-tab-badge', unread > 99 ? '99+' : unread) : null]),
         labelNode(tab),
       ]);
@@ -100,9 +99,9 @@ function renderTab(tab: TabConfig) {
       const src = tab.type === 'logo' ? logo || fav : fav || logo;
       const img = src ? m('img.MobileTab-tab-logo', { src, alt: '' }) : iconNode(tab, 'fas fa-home');
       if (tab.raised) {
-        return m('a.MobileTab-bar-plus.MobileTab-bar-plus--logo', { href: app.route('index'), oncreate: m.route.link }, img);
+        return m('a.MobileTab-bar-plus.MobileTab-bar-plus--logo', { href: app.route('index') }, img);
       }
-      return m('a.MobileTab-tab', { href: app.route('index'), oncreate: m.route.link, class: isRoute('index') ? 'active' : '' }, [
+      return m('a.MobileTab-tab', { href: app.route('index'), class: isRoute('index') ? 'active' : '' }, [
         m('span.MobileTab-tab-icon', img),
         labelNode(tab),
       ]);
@@ -111,7 +110,7 @@ function renderTab(tab: TabConfig) {
     case 'link': {
       if (!tab.url) return null;
       const external = /^(https?:|mailto:)/i.test(tab.url);
-      const attrs = external ? { href: tab.url, target: '_blank', rel: 'noopener' } : { href: tab.url, oncreate: m.route.link };
+      const attrs = external ? { href: tab.url, target: '_blank', rel: 'noopener' } : { href: tab.url };
       return tab.raised
         ? m('a.MobileTab-bar-plus', attrs, iconNode(tab, 'fas fa-link'))
         : m('a.MobileTab-tab', attrs, [m('span.MobileTab-tab-icon', iconNode(tab, 'fas fa-link')), labelNode(tab)]);
