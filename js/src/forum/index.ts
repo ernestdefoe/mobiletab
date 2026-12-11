@@ -143,12 +143,4 @@ app.initializers.add(EXTENSION_ID, () => {
 
     document.documentElement.classList.add('has-mobile-tab');
   });
-
-  // Redraw the bar on every navigation (keeps active highlight + unread fresh).
-  const origRouteSet = m.route.set.bind(m.route);
-  m.route.set = function (...args: Parameters<typeof m.route.set>) {
-    const result = origRouteSet(...args);
-    m.redraw();
-    return result;
-  };
 });
