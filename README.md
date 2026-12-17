@@ -19,7 +19,9 @@ bar is pinned to the bottom of the screen; on tablet and desktop it's hidden.
   `html.has-mobile-tab` hook for themes that need to shift content above the bar.
 - 💬 **Stays out of the way of message boxes** — when a chat or message box from any
   extension is fixed to the bottom of the screen, the bar steps aside while that box is
-  there, so it can be tapped and typed into. It also steps aside while the keyboard is up.
+  there, so it can be tapped and typed into. For a chat box that's on every page, choose
+  **Lift the box above the bar** in the settings instead, so the bar stays. Either way the
+  bar steps aside while the keyboard is up.
 
 ## For extension and theme developers
 

@@ -4,6 +4,8 @@ import { extend } from 'flarum/common/extend';
 import SessionDropdown from 'flarum/forum/components/SessionDropdown';
 import { TabConfig, defaultTabs, tabName } from '../common/tabs';
 
+export { default as extend } from './extend';
+
 // Extension ID — must match nameToId('ernestdefoe/mobile-tab').
 const EXTENSION_ID = 'ernestdefoe-mobile-tab';
 const MOUNT_ID = 'ernestdefoe-mobile-tab-mount';
@@ -149,6 +151,10 @@ const FIELD =
  * 400 ms: boxes that sit above the bar (Parley's) move down while it is away and back up when it
  * returns, and must not be taken for one it covers.
  *
+ * The forum can lift such a box above the bar instead (setting "pinned_box": lift), for a chat
+ * dock on every page that would otherwise cost members the bar for good: its bottom is set to
+ * `--mobile-tab-height`, and its own inline value is put back once it is gone or hidden.
+ *
  * Checked on DOM changes, coalesced into one look per 150 ms: three hit tests along the bar.
  */
 function watchMessageBoxes(): void {
@@ -188,6 +194,16 @@ function watchMessageBoxes(): void {
     return null;
   };
 
+  const lift = app.forum.attribute('mobileTabPinnedBox') === 'lift';
+  // Lifted boxes, with the inline bottom value and priority they had before.
+  const lifted = new Map<HTMLElement, [string, string]>();
+  const drop = (el: HTMLElement) => {
+    const [value, priority] = lifted.get(el)!;
+    if (value) el.style.setProperty('bottom', value, priority);
+    else el.style.removeProperty('bottom');
+    lifted.delete(el);
+  };
+
   let box: Element | null = null;
   let hidden = false;
   let settled = 0;
@@ -196,9 +212,19 @@ function watchMessageBoxes(): void {
     timer = undefined;
     const on = phone.matches;
     const writing = on && typing();
-    if (box && !(box.isConnected && hasFieldInBand(box))) box = null;
-    if (on && !box && !writing && !hidden && Date.now() >= settled) box = boxUnderBar();
-    if (!on) box = null;
+    const look = on && !writing && !hidden && Date.now() >= settled;
+    if (lift) {
+      lifted.forEach((_, el) => (!on || !el.isConnected || !el.getClientRects().length) && drop(el));
+      const found = look ? boxUnderBar() : null;
+      if (found instanceof HTMLElement && !lifted.has(found)) {
+        lifted.set(found, [found.style.getPropertyValue('bottom'), found.style.getPropertyPriority('bottom')]);
+        found.style.setProperty('bottom', 'var(--mobile-tab-height, 0px)', 'important');
+      }
+    } else {
+      if (box && !(box.isConnected && hasFieldInBand(box))) box = null;
+      if (look && !box) box = boxUnderBar();
+      if (!on) box = null;
+    }
 
     root.classList.toggle('MobileTab--typing', writing);
     root.classList.toggle('MobileTab--yield', !!box);

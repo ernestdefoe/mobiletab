@@ -20,5 +20,11 @@ return [
             $tabs = json_decode((string) $value, true);
 
             return is_array($tabs) && $tabs ? $tabs : null;
+        })
+        // What to do about a message box another extension pins under the bar: 'hide' the bar
+        // while it is there, or 'lift' the box above it. Anything else reads as 'hide'.
+        ->default('ernestdefoe-mobile-tab.pinned_box', 'hide')
+        ->serializeToForum('mobileTabPinnedBox', 'ernestdefoe-mobile-tab.pinned_box', function ($value) {
+            return $value === 'lift' ? 'lift' : 'hide';
         }),
 ];
