@@ -132,6 +132,102 @@ const BottomBar = {
   },
 };
 
+/** A field a member types into: what a message box is built around, and what raises the keyboard. */
+const FIELD =
+  'textarea, [contenteditable]:not([contenteditable="false"]), input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="password"], input[type="number"]';
+
+/**
+ * Step the bar aside for a message box (MissGamerz, ernestdefoe.online d/333).
+ *
+ * A chat or message box another extension fixes to the bottom of the screen sits under the bar,
+ * where it can't be tapped. Found by looking at what is under the bar, never by naming extensions,
+ * so any forum's chat works: a fixed or sticky box with a text field under the bar steps it aside
+ * for as long as that box is there. The bar also steps aside while the keyboard is up for a field.
+ * Core's composer is left out: Mobile Tab already lifts it (overrides.less).
+ *
+ * Only a box under the bar while it is showing counts, looked for once the bar has been back for
+ * 400 ms: boxes that sit above the bar (Parley's) move down while it is away and back up when it
+ * returns, and must not be taken for one it covers.
+ *
+ * Checked on DOM changes, coalesced into one look per 150 ms: three hit tests along the bar.
+ */
+function watchMessageBoxes(): void {
+  const root = document.documentElement;
+  const phone = window.matchMedia('(max-width: 767px)');
+  const inBar = (el: Element) => !!el.closest('.MobileTab-bar');
+  const hasFieldInBand = (box: Element) => {
+    const vh = window.innerHeight;
+    const fields = box.matches(FIELD) ? [box] : Array.from(box.querySelectorAll(FIELD));
+    return fields.some((f) => {
+      const r = f.getBoundingClientRect();
+      return r.height > 0 && r.bottom > vh - 60 && r.top < vh;
+    });
+  };
+  // A field has focus and the keyboard is up: the visible part of the screen is well short of its
+  // full height. Android keeps the focus after the keyboard is put away, so focus alone won't do.
+  let full = window.innerHeight;
+  const typing = () => {
+    const el = document.activeElement;
+    const vv = window.visualViewport;
+    const focused = !!el && el !== document.body && el.matches(FIELD) && !inBar(el);
+    if (!focused) full = Math.max(window.innerHeight, vv ? vv.height : 0);
+    return focused && (!vv || vv.height < full - 120);
+  };
+  // The first fixed or sticky box with a text field found under the showing bar.
+  const boxUnderBar = (): Element | null => {
+    for (const x of [0.25, 0.5, 0.75]) {
+      const stack = document.elementsFromPoint(window.innerWidth * x, window.innerHeight - 20);
+      const below = stack.findIndex((el) => !inBar(el));
+      if (below <= 0) continue; // the bar isn't on top here: nothing is covered
+      for (const el of stack.slice(below)) {
+        if (el === document.body || el === root || el.closest('.Composer')) continue;
+        const pos = getComputedStyle(el).position;
+        if ((pos === 'fixed' || pos === 'sticky') && hasFieldInBand(el)) return el;
+      }
+    }
+    return null;
+  };
+
+  let box: Element | null = null;
+  let hidden = false;
+  let settled = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const update = () => {
+    timer = undefined;
+    const on = phone.matches;
+    const writing = on && typing();
+    if (box && !(box.isConnected && hasFieldInBand(box))) box = null;
+    if (on && !box && !writing && !hidden && Date.now() >= settled) box = boxUnderBar();
+    if (!on) box = null;
+
+    root.classList.toggle('MobileTab--typing', writing);
+    root.classList.toggle('MobileTab--yield', !!box);
+    const nowHidden = writing || !!box;
+    if (hidden && !nowHidden) {
+      // Back on screen: give boxes that sit above it time to move back up before looking again.
+      settled = Date.now() + 400;
+      setTimeout(later, 450);
+    }
+    hidden = nowHidden;
+  };
+  function later() {
+    if (timer === undefined) timer = setTimeout(update, 150);
+  }
+
+  new MutationObserver(later).observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class', 'style', 'hidden'],
+  });
+  document.addEventListener('focusin', update);
+  document.addEventListener('focusout', later);
+  window.addEventListener('resize', later);
+  window.visualViewport?.addEventListener('resize', later);
+  phone.addEventListener('change', update);
+  update();
+}
+
 app.initializers.add(EXTENSION_ID, () => {
   extend(app, 'mount', () => {
     if (document.getElementById(MOUNT_ID)) return;
@@ -142,5 +238,6 @@ app.initializers.add(EXTENSION_ID, () => {
     m.mount(el, BottomBar);
 
     document.documentElement.classList.add('has-mobile-tab');
+    watchMessageBoxes();
   });
 });

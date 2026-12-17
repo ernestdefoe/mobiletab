@@ -6,7 +6,35 @@
 
 @mobiletab-bar-height: 60px;
 
+// ── The bar's height, for other extensions ───────────────────
+// A box fixed to the bottom of the screen can sit above the bar with
+// `bottom: var(--mobile-tab-height, 0px)`. It is 0px while the bar steps
+// aside: the keyboard is up for a field, or a message box with a text
+// field sits where the bar is (index.ts, watchMessageBoxes).
+html.has-mobile-tab {
+    @media @phone {
+        --mobile-tab-height: @mobiletab-bar-height;
+    }
+}
+html.MobileTab--typing,
+html.MobileTab--yield {
+    --mobile-tab-height: 0px;
+}
+
 @media @phone {
+
+    // ── Stepping aside for a message box ─────────────────────
+    // Slid below the screen and out of hit tests, so a message box
+    // under it can be tapped and typed into.
+    .MobileTab-bar {
+        transition: transform 0.2s, visibility 0.2s;
+    }
+    html.MobileTab--typing .MobileTab-bar,
+    html.MobileTab--yield .MobileTab-bar {
+        transform: translateY(100%);
+        visibility: hidden;
+        pointer-events: none;
+    }
 
     // ── Page content — push up from behind the bar ────────────
     // Flarum sets .App-content padding-bottom via --app-bottom-padding.

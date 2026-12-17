@@ -17,6 +17,15 @@ bar is pinned to the bottom of the screen; on tablet and desktop it's hidden.
   including the raised center slot.
 - 🔢 Live unread badge on the Notifications tab, active-route highlighting, and a
   `html.has-mobile-tab` hook for themes that need to shift content above the bar.
+- 💬 **Stays out of the way of message boxes** — when a chat or message box from any
+  extension is fixed to the bottom of the screen, the bar steps aside while that box is
+  there, so it can be tapped and typed into. It also steps aside while the keyboard is up.
+
+## For extension and theme developers
+
+A box fixed to the bottom of the screen can sit above the bar with
+`bottom: var(--mobile-tab-height, 0px)`. The variable is the bar's height on phones and
+`0px` whenever the bar has stepped aside (or isn't installed).
 
 Leave the tab list empty to use the sensible default bar
 (Home · Tags · ＋ · Notifications · Profile).
