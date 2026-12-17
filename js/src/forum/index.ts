@@ -183,10 +183,11 @@ function watchMessageBoxes(): void {
   const boxUnderBar = (): Element | null => {
     for (const x of [0.25, 0.5, 0.75]) {
       const stack = document.elementsFromPoint(window.innerWidth * x, window.innerHeight - 20);
-      const below = stack.findIndex((el) => !inBar(el));
-      if (below <= 0) continue; // the bar isn't on top here: nothing is covered
-      for (const el of stack.slice(below)) {
-        if (el === document.body || el === root || el.closest('.Composer')) continue;
+      // What lies under the bar. Something over it (a cookie banner) doesn't hide what it covers.
+      const bar = stack.findIndex(inBar);
+      if (bar < 0) continue;
+      for (const el of stack.slice(bar)) {
+        if (inBar(el) || el === document.body || el === root || el.closest('.Composer')) continue;
         const pos = getComputedStyle(el).position;
         if ((pos === 'fixed' || pos === 'sticky') && hasFieldInBand(el)) return el;
       }
