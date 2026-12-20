@@ -203,7 +203,7 @@
       position: absolute;
       width: 16px;
       height: 16px;
-      left: 3px;
+      inset-inline-start: 3px;
       top: 3px;
       background: #fff;
       border-radius: 50%;
@@ -216,5 +216,9 @@
   }
   input:checked + span::before {
     transform: translateX(18px);
+  }
+  // The knob starts on the start edge, so "on" slides it the other way in a right-to-left admin.
+  input:checked + span:dir(rtl)::before {
+    transform: translateX(-18px);
   }
 }
